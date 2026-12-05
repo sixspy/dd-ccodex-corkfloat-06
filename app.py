@@ -20,10 +20,13 @@ from backend import (
     mutex,
     optic_stub,
     reports_svc,
+    retort_flow,
     ship_flow,
     stack_flow,
     steam_flow,
     store,
+    timer_flow,
+    valve_flow,
 )
 from backend.db import bootstrap
 from backend.rules import RuleError
@@ -436,6 +439,141 @@ def api_stub_optic_cap(authorization: str | None = Header(None), x_token: str | 
     _user(authorization, x_token, write=True)
     optic_stub.capture_aperture(conn())
     return {"ok": True}
+
+
+@app.get("/api/valves")
+def api_valves(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": valve_flow.list_valves(conn())}
+
+
+@app.get("/api/valves/{valve_code}")
+def api_valve_detail(
+    valve_code: str,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "data": valve_flow.valve_snapshot(conn(), valve_code)}
+
+
+class ValveFeedbackBody(BaseModel):
+    state: str
+    line_ok: bool = True
+    note: str = ""
+
+
+@app.post("/api/valves/{valve_code}/feedback")
+def api_valve_feedback(
+    valve_code: str,
+    body: ValveFeedbackBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    row = valve_flow.record_feedback(
+        conn(), valve_code=valve_code, state=body.state,
+        line_ok=body.line_ok, operator=u["username"], note=body.note,
+    )
+    return {"ok": True, "item": row}
+
+
+@app.get("/api/timers")
+def api_timers(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": timer_flow.list_timers(conn())}
+
+
+@app.get("/api/timers/anomalies")
+def api_timer_anomalies(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": timer_flow.timer_audit(conn())}
+
+
+class TimerStart(BaseModel):
+    timer_code: str
+    valve_code: str
+    steam_batch_id: int
+    blank_id: int
+    minutes: int = Field(ge=1)
+    note: str = ""
+    mode: str = "direct"
+
+
+@app.post("/api/timers")
+def api_timer_start(
+    body: TimerStart,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    if body.mode not in ("direct", "gate"):
+        raise HTTPException(400, "计时启动口径非法")
+    item = timer_flow.start_timer(
+        conn(),
+        timer_code=body.timer_code,
+        valve_code=body.valve_code,
+        steam_batch_id=body.steam_batch_id,
+        blank_id=body.blank_id,
+        minutes=body.minutes,
+        operator=u["username"],
+        note=body.note,
+        mode=body.mode,
+    )
+    # 甲：返回计时主行；乙：返回 queued 且 timer=None，主行未创建。
+    return {"ok": True, "queued": bool(item.get("queued")), "item": item}
+
+
+@app.post("/api/timers/{timer_id}/stop")
+def api_timer_stop(
+    timer_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": timer_flow.stop_timer(conn(), timer_id, u["username"])}
+
+
+@app.get("/api/timers/gate")
+def api_timer_gate(
+    valve_code: str | None = None,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": timer_flow.list_gate(conn(), valve_code)}
+
+
+class GateRelease(BaseModel):
+    valve_code: str
+    note: str = ""
+
+
+@app.post("/api/timers/gate/release")
+def api_gate_release(
+    body: GateRelease,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    item = timer_flow.release_gate(conn(), body.valve_code, u["username"], body.note)
+    return {"ok": True, "item": item}
+
+
+@app.get("/api/retorts")
+def api_retorts(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": retort_flow.retort_states(conn())}
+
+
+@app.get("/api/retorts/ledger")
+def api_retort_ledger(
+    retort_code: str | None = None,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "items": retort_flow.list_ledger(conn(), retort_code)}
 
 
 @app.get("/api/locks")

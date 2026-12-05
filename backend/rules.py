@@ -81,7 +81,7 @@ def float_window_for_grade(grade: str) -> tuple[float, float]:
 
 DOMAIN_BLURB = """
 软木塞浮选分选台覆盖冲坯登记、密度浮选封存、孔径外观检选、蒸煮消毒结批、成品垛位与出库扣粒。
-未封存浮选密度不得升正式孔径检选；无合格检选且消毒结批不得出库扣垛粒数。
+未封存浮选密度不得升正式孔径检选；蒸汽阀反馈断线不得开正式蒸煮计时（启动请求只入拦截匣）；无合格检选且消毒结批不得出库扣垛粒数。
 外置密度计与孔径光学仪为空桩，须先手动录入封存值与检选结论，不可用桩缓存顶替。
 """
 
@@ -90,7 +90,9 @@ PROCESS_STAGES = [
     {"order": 1, "code": "blank", "name": "冲坯登记", "gate": "登记粒数与来源林地"},
     {"order": 2, "code": "float", "name": "密度浮选", "gate": "封存实测密度后方可检选"},
     {"order": 3, "code": "aperture", "name": "孔径检选", "gate": "升正式前须浮选封存"},
-    {"order": 4, "code": "steam", "name": "蒸煮消毒", "gate": "合格正式检选才可结批"},
+    {"order": 4, "code": "steam", "name": "蒸煮消毒", "gate": "合格正式检选才可开蒸汽阀与计时"},
+    {"order": 4.5, "code": "valve", "name": "蒸汽阀反馈", "gate": "反馈断线禁开计时，只入拦截匣"},
+    {"order": 4.6, "code": "timer", "name": "蒸煮计时", "gate": "有效反馈与计时同事务共提交"},
     {"order": 5, "code": "stack", "name": "成品垛位", "gate": "消毒结批后方可入垛"},
     {"order": 6, "code": "ship", "name": "出库发运", "gate": "结批垛位方可扣粒"},
 ]

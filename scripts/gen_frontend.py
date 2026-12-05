@@ -20,6 +20,9 @@ def write_index() -> None:
 <body>
   <div id="app"></div>
   <script src="/static/js/api.js"></script>
+  <script src="/static/js/views/valve_desk.js"></script>
+  <script src="/static/js/views/timer_desk.js"></script>
+  <script src="/static/js/views/retort_desk.js"></script>
   <script src="/static/js/views/float_lane.js"></script>
   <script src="/static/js/views/aperture_desk.js"></script>
   <script src="/static/js/views/stack_ship.js"></script>
@@ -28,6 +31,8 @@ def write_index() -> None:
 </body>
 </html>
 """
+    # 注意：gen_frontend.py 只重建索引/样式/旧版视图，
+    # 不覆盖手写的 valve_desk / timer_desk / retort_desk 三页。
     (FE / "index.html").write_text(html, encoding="utf-8")
 
 

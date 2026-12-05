@@ -46,4 +46,18 @@ const CorkApi = {
   stubs() { return Promise.all([this.json('/api/stubs/density'), this.json('/api/stubs/optic')]); },
   handbook() { return this.json('/api/handbook'); },
   blankDetail(id) { return this.json(`/api/blanks/${id}`); },
+  valves() { return this.json('/api/valves'); },
+  valve(code) { return this.json(`/api/valves/${code}`); },
+  valveFeedback(code, body) { return this.json(`/api/valves/${code}/feedback`, { method: 'POST', body: JSON.stringify(body) }); },
+  timers() { return this.json('/api/timers'); },
+  timerStart(body) { return this.json('/api/timers', { method: 'POST', body: JSON.stringify(body) }); },
+  timerStop(id) { return this.json(`/api/timers/${id}/stop`, { method: 'POST' }); },
+  timerGate(valveCode) {
+    const q = valveCode ? `?valve_code=${encodeURIComponent(valveCode)}` : '';
+    return this.json('/api/timers/gate' + q);
+  },
+  gateRelease(body) { return this.json('/api/timers/gate/release', { method: 'POST', body: JSON.stringify(body) }); },
+  timerAnomalies() { return this.json('/api/timers/anomalies'); },
+  retorts() { return this.json('/api/retorts'); },
+  retortLedger() { return this.json('/api/retorts/ledger'); },
 };

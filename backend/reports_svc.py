@@ -24,6 +24,23 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
     open_float = conn.execute(
         "SELECT COUNT(*) AS c FROM float_runs WHERE status='浮选中'"
     ).fetchone()["c"]
+    running_timers = conn.execute(
+        "SELECT COUNT(*) AS c FROM steam_timers WHERE status='运行'"
+    ).fetchone()["c"]
+    pending_gate = conn.execute(
+        "SELECT COUNT(*) AS c FROM retort_ledger WHERE state='启动拦截'"
+    ).fetchone()["c"]
+    broken_valves = conn.execute(
+        """
+        SELECT COUNT(*) AS c FROM valve_units v
+        WHERE NOT EXISTS (
+          SELECT 1 FROM valve_feedback f
+          WHERE f.valve_code = v.valve_code
+            AND f.line_ok = 1 AND f.state = '开启'
+            AND f.id = (SELECT MAX(x.id) FROM valve_feedback x WHERE x.valve_code = v.valve_code)
+        )
+        """
+    ).fetchone()["c"]
     return {
         "blanks": blanks,
         "float_sealed": sealed,
@@ -31,6 +48,9 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
         "stacks": stacks,
         "grains_in_yard": grains_left,
         "open_float_runs": open_float,
+        "running_timers": running_timers,
+        "pending_gate": pending_gate,
+        "broken_valves": broken_valves,
         "stages": PROCESS_STAGES,
         "blurb": DOMAIN_BLURB.strip(),
     }

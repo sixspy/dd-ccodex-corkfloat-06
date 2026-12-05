@@ -2,15 +2,13 @@
 from __future__ import annotations
 
 import os
-import tempfile
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-_tmp.close()
-os.environ["CORKFLOAT_DB"] = _tmp.name
+from tests.conftest import TEST_DB_PATH  # noqa: E402
+
+os.environ["CORKFLOAT_DB"] = str(TEST_DB_PATH)
 
 from app import app  # noqa: E402
 from backend.db import bootstrap  # noqa: E402

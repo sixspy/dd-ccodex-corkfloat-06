@@ -58,6 +58,12 @@ def close_steam_batch(conn: sqlite3.Connection, batch_id: int, operator: str, gr
         raise RuleError("消毒批次不存在")
     if batch["closed"]:
         raise RuleError("已结批")
+    running = conn.execute(
+        "SELECT timer_code FROM steam_timers WHERE steam_batch_id=? AND status='运行'",
+        (batch_id,),
+    ).fetchone()
+    if running:
+        raise RuleError(f"正式计时 {running['timer_code']} 仍在运行，禁止结批")
     formal = latest_aperture_formal(conn, int(batch["blank_id"]))
     assert_aperture_promoted(formal)
     conn.execute(

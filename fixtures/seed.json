@@ -1,12 +1,48 @@
 {
   "users": [
-    {"id": 1, "username": "corker", "password": "float-demo", "display_name": "浮选工", "role": "corker"},
-    {"id": 2, "username": "viewer", "password": "float-demo", "display_name": "参观", "role": "viewer"}
+    {
+      "id": 1,
+      "username": "corker",
+      "password": "float-demo",
+      "display_name": "浮选工",
+      "role": "corker"
+    },
+    {
+      "id": 2,
+      "username": "viewer",
+      "password": "float-demo",
+      "display_name": "参观",
+      "role": "viewer"
+    }
   ],
   "float_tanks": [
-    {"id": 1, "tank_code": "FT-A1", "medium": "氯化钠浮选液", "target_density": 220.0, "volume_l": 1200, "status": "待机", "note": "轻中档"},
-    {"id": 2, "tank_code": "FT-B2", "medium": "氯化钠浮选液", "target_density": 260.0, "volume_l": 1500, "status": "待机", "note": "中重档"},
-    {"id": 3, "tank_code": "FT-C3", "medium": "贫化液", "target_density": 300.0, "volume_l": 900, "status": "待机", "note": "重档"}
+    {
+      "id": 1,
+      "tank_code": "FT-A1",
+      "medium": "氯化钠浮选液",
+      "target_density": 220.0,
+      "volume_l": 1200,
+      "status": "待机",
+      "note": "轻中档"
+    },
+    {
+      "id": 2,
+      "tank_code": "FT-B2",
+      "medium": "氯化钠浮选液",
+      "target_density": 260.0,
+      "volume_l": 1500,
+      "status": "待机",
+      "note": "中重档"
+    },
+    {
+      "id": 3,
+      "tank_code": "FT-C3",
+      "medium": "贫化液",
+      "target_density": 300.0,
+      "volume_l": 900,
+      "status": "待机",
+      "note": "重档"
+    }
   ],
   "cork_blanks": [
     {
@@ -50,8 +86,24 @@
     }
   ],
   "float_runs": [
-    {"id": 1, "run_code": "FR-001", "blank_id": 1, "tank_id": 1, "status": "已封存", "started_at": "2024-08-03T06:00:00Z", "ended_at": "2024-08-03T18:00:00Z"},
-    {"id": 2, "run_code": "FR-003", "blank_id": 3, "tank_id": 2, "status": "已封存", "started_at": "2024-11-06T07:00:00Z", "ended_at": "2024-11-06T20:00:00Z"}
+    {
+      "id": 1,
+      "run_code": "FR-001",
+      "blank_id": 1,
+      "tank_id": 1,
+      "status": "已封存",
+      "started_at": "2024-08-03T06:00:00Z",
+      "ended_at": "2024-08-03T18:00:00Z"
+    },
+    {
+      "id": 2,
+      "run_code": "FR-003",
+      "blank_id": 3,
+      "tank_id": 2,
+      "status": "已封存",
+      "started_at": "2024-11-06T07:00:00Z",
+      "ended_at": "2024-11-06T20:00:00Z"
+    }
   ],
   "float_seals": [
     {
@@ -132,6 +184,40 @@
       "status": "已扣垛",
       "created_at": "2024-08-10T16:00:00Z",
       "operator": "corker"
+    }
+  ],
+  "valve_units": [
+    {
+      "id": 1,
+      "valve_code": "VLV-01",
+      "retort_code": "RT-01",
+      "note": "1号蒸煮釜蒸汽阀"
+    },
+    {
+      "id": 2,
+      "valve_code": "VLV-02",
+      "retort_code": "RT-02",
+      "note": "2号蒸煮釜蒸汽阀"
+    }
+  ],
+  "retort_ledger": [
+    {
+      "id": 1,
+      "retort_code": "RT-01",
+      "state": "开启",
+      "ref_key": "VLV-01",
+      "at": "2024-08-05T10:00:00Z",
+      "operator": "corker",
+      "note": "种子"
+    },
+    {
+      "id": 2,
+      "retort_code": "RT-02",
+      "state": "开启",
+      "ref_key": "VLV-02",
+      "at": "2024-08-05T10:05:00Z",
+      "operator": "corker",
+      "note": "种子"
     }
   ]
 }

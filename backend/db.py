@@ -20,9 +20,10 @@ def db_path() -> Path:
 def connect(path: Path | None = None) -> sqlite3.Connection:
     p = path or db_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(p), check_same_thread=False)
+    conn = sqlite3.connect(str(p), check_same_thread=False, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 30000")
     return conn
 
 
@@ -156,6 +157,69 @@ CREATE TABLE IF NOT EXISTS flow_locks (
   since TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS valve_units (
+  id INTEGER PRIMARY KEY,
+  valve_code TEXT NOT NULL UNIQUE,
+  retort_code TEXT NOT NULL,
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS valve_feedback (
+  id INTEGER PRIMARY KEY,
+  valve_code TEXT NOT NULL,
+  state TEXT NOT NULL,
+  line_ok INTEGER NOT NULL,
+  read_at TEXT NOT NULL,
+  operator TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS valve_proofs (
+  id INTEGER PRIMARY KEY,
+  proof_code TEXT NOT NULL UNIQUE,
+  valve_code TEXT NOT NULL,
+  feedback_id INTEGER NOT NULL REFERENCES valve_feedback(id),
+  state TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed INTEGER NOT NULL DEFAULT 0,
+  consumed_at TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS steam_timers (
+  id INTEGER PRIMARY KEY,
+  timer_code TEXT NOT NULL UNIQUE,
+  valve_code TEXT NOT NULL,
+  proof_code TEXT NOT NULL UNIQUE,
+  steam_batch_id INTEGER NOT NULL REFERENCES steam_batches(id),
+  blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  minutes INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT '运行',
+  started_at TEXT NOT NULL,
+  ended_at TEXT DEFAULT '',
+  operator TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS retort_ledger (
+  id INTEGER PRIMARY KEY,
+  retort_code TEXT NOT NULL,
+  state TEXT NOT NULL,
+  ref_key TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL,
+  operator TEXT DEFAULT '',
+  note TEXT DEFAULT '',
+  steam_batch_id INTEGER,
+  blank_id INTEGER,
+  minutes INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_valve_feedback_unit ON valve_feedback(valve_code, id);
+CREATE INDEX IF NOT EXISTS idx_valve_proof_unit ON valve_proofs(valve_code, consumed);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_timer_active_valve ON steam_timers(valve_code) WHERE status='运行';
+CREATE INDEX IF NOT EXISTS idx_retort_ledger ON retort_ledger(retort_code, id);
+
 CREATE TABLE IF NOT EXISTS policy_audit (
   id INTEGER PRIMARY KEY,
   actor TEXT NOT NULL,
@@ -179,6 +243,17 @@ def _migrate_extras(conn: sqlite3.Connection) -> None:
     cols = {r[1] for r in conn.execute("PRAGMA table_info(cork_blanks)")}
     if "origin_year" not in cols:
         conn.execute("ALTER TABLE cork_blanks ADD COLUMN origin_year INTEGER DEFAULT 2024")
+    # 旧库可能缺拦截匣需要的批次列，补列以兼容既有 data/corkfloat.db。
+    ledger_cols = {r[1] for r in conn.execute("PRAGMA table_info(retort_ledger)")}
+    if not ledger_cols:
+        return
+    for col, ddl in (
+        ("steam_batch_id", "steam_batch_id INTEGER"),
+        ("blank_id", "blank_id INTEGER"),
+        ("minutes", "minutes INTEGER"),
+    ):
+        if col not in ledger_cols:
+            conn.execute(f"ALTER TABLE retort_ledger ADD COLUMN {ddl}")
 
 
 def apply_schema(conn: sqlite3.Connection) -> None:
@@ -229,6 +304,18 @@ def load_seed(conn: sqlite3.Connection, path: Path | None = None) -> None:
         rows = data.get(key, [])
         if rows and conn.execute(f"SELECT COUNT(*) AS c FROM {table}").fetchone()["c"] == 0:
             _insert_rows(conn, table, rows)
+    if conn.execute("SELECT COUNT(*) AS c FROM valve_units").fetchone()["c"] == 0:
+        valve_units = data.get("valve_units", [])
+        _insert_rows(conn, "valve_units", valve_units)
+        # 无阀反馈即无有效证明：种子只建阀体，不伪造「假反馈好」。
+        for vu in valve_units:
+            conn.execute(
+                "INSERT INTO valve_feedback(valve_code, state, line_ok, read_at, operator, note)"
+                " VALUES(?, '断线', 0, ?, 'seed', '种子未接线')",
+                (vu["valve_code"], "2024-08-05T00:00:00Z"),
+            )
+    if conn.execute("SELECT COUNT(*) AS c FROM retort_ledger").fetchone()["c"] == 0:
+        _insert_rows(conn, "retort_ledger", data.get("retort_ledger", []))
     conn.commit()
 
 

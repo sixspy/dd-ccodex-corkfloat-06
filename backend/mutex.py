@@ -1,4 +1,7 @@
-"""批次写锁：冲坯 / 浮选槽 / 垛位争用。"""
+"""批次写锁：冲坯 / 浮选槽 / 垛位争用。
+
+阀反馈计时锁：锁键「阀反馈计时锁」按阀位+键区分，持有期间禁止开计时/放行拦截匣。
+"""
 from __future__ import annotations
 
 import sqlite3
@@ -6,9 +9,16 @@ from datetime import datetime, timezone
 
 from backend.rules import RuleError
 
+TIMER_LOCK_BASE = "阀反馈计时锁"
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def timer_lock_key(valve_code: str) -> str:
+    """按阀位派生锁键，避免不同阀互相阻塞。"""
+    return f"{TIMER_LOCK_BASE}:{valve_code}"
 
 
 def acquire(conn: sqlite3.Connection, lock_key: str, holder: str, note: str = "") -> dict:

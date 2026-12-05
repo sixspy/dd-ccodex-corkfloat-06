@@ -74,6 +74,9 @@ createApp({
       <button class="nav-btn" :class="{active: tab==='float'}" @click="setTab('float')">浮选封存</button>
       <button class="nav-btn" :class="{active: tab==='aperture'}" @click="setTab('aperture')">孔径检选</button>
       <button class="nav-btn" :class="{active: tab==='steam'}" @click="setTab('steam')">蒸煮消毒</button>
+      <button class="nav-btn" :class="{active: tab==='valve'}" @click="setTab('valve')">阀位巡检</button>
+      <button class="nav-btn" :class="{active: tab==='timer'}" @click="setTab('timer')">蒸煮计时</button>
+      <button class="nav-btn" :class="{active: tab==='retort'}" @click="setTab('retort')">釜态台账</button>
       <button class="nav-btn" :class="{active: tab==='stack'}" @click="setTab('stack')">成品垛位</button>
       <button class="nav-btn" :class="{active: tab==='ship'}" @click="setTab('ship')">出库扣粒</button>
       <button class="nav-btn" :class="{active: tab==='book'}" @click="setTab('book')">手册空桩</button>
@@ -86,13 +89,20 @@ createApp({
         <div class="stat"><span>已封存</span><strong>{{dash.float_sealed}}</strong></div>
         <div class="stat"><span>正式检选</span><strong>{{dash.formal_picks}}</strong></div>
         <div class="stat"><span>在垛粒</span><strong>{{dash.grains_in_yard}}</strong></div>
+        <div class="stat"><span>阀反馈断线</span><strong :style="{color: dash.broken_valves ? '#a33' : '#1b5c2e'}">{{dash.broken_valves}}</strong></div>
+        <div class="stat"><span>运行中计时</span><strong>{{dash.running_timers}}</strong></div>
+        <div class="stat"><span>拦截匣待放行</span><strong>{{dash.pending_gate}}</strong></div>
         <p style="margin-top:.8rem;font-size:.88rem;line-height:1.55;color:#3d4f45">{{dash.blurb}}</p>
-        <p style="margin-top:.5rem;font-size:.85rem;color:#5a6b60">主链：冲坯 → 浮选封存 → 孔径检选 → 蒸煮消毒 → 成品垛位 → 出库扣粒</p>
+        <p style="margin-top:.5rem;font-size:.85rem;color:#5a6b60">主链：冲坯 → 浮选封存 → 孔径检选 → 蒸汽阀反馈 → 蒸煮计时 → 蒸煮消毒 → 成品垛位 → 出库扣粒</p>
+        <p style="margin-top:.35rem;font-size:.85rem;color:#a33">蒸汽阀反馈断线时禁止开正式计时；启动请求只入拦截匣，恢复后原子放行。</p>
       </div>
       <ViewBlankDesk v-if="tab==='blank'" :can-write="canWrite" />
       <ViewFloatSeal v-if="tab==='float'" :can-write="canWrite" />
       <ViewApertureDesk v-if="tab==='aperture'" :can-write="canWrite" />
       <ViewSteamDesk v-if="tab==='steam'" :can-write="canWrite" />
+      <ViewValveDesk v-if="tab==='valve'" :can-write="canWrite" />
+      <ViewTimerDesk v-if="tab==='timer'" :can-write="canWrite" />
+      <ViewRetortDesk v-if="tab==='retort'" :can-write="canWrite" />
       <ViewStackDesk v-if="tab==='stack'" :can-write="canWrite" :dash="dash" />
       <ViewShipDesk v-if="tab==='ship'" :can-write="canWrite" />
       <ViewHandbookPanel v-if="tab==='book'" />
@@ -104,6 +114,9 @@ createApp({
   .component("ViewFloatSeal", ViewFloatSeal)
   .component("ViewApertureDesk", ViewApertureDesk)
   .component("ViewSteamDesk", ViewSteamDesk)
+  .component("ViewValveDesk", ViewValveDesk)
+  .component("ViewTimerDesk", ViewTimerDesk)
+  .component("ViewRetortDesk", ViewRetortDesk)
   .component("ViewStackDesk", ViewStackDesk)
   .component("ViewShipDesk", ViewShipDesk)
   .component("ViewHandbookPanel", ViewHandbookPanel)
